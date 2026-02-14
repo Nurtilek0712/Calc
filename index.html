@@ -1,0 +1,361 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111827" />
+
+  <!-- iPhone / iOS PWA -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Calculator">
+
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Optional: splash screens (not required, but nice) -->
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#111827">
+<link rel="manifest" href="manifest.webmanifest">
+  <title>Calculator</title>
+
+  <!-- PWA -->
+
+  <link rel="icon" href="icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#0f172a;
+      --screen:#0b1020;
+      --text:#e5e7eb;
+      --muted:#9ca3af;
+      --btn:#111827;
+      --btn2:#0b1220;
+      --accent:#38bdf8;
+      --danger:#fb7185;
+      --shadow: 0 20px 60px rgba(0,0,0,.45);
+      --radius: 18px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background: radial-gradient(1200px 800px at 30% 20%, rgba(56,189,248,.18), transparent 50%),
+                  radial-gradient(900px 600px at 70% 80%, rgba(251,113,133,.14), transparent 50%),
+                  var(--bg);
+      color:var(--text);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app{
+      width:min(430px, 100%);
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:14px;
+      backdrop-filter: blur(10px);
+    }
+
+    .top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:8px 8px 12px;
+    }
+    .title{
+      font-weight:700;
+      letter-spacing:.2px;
+      font-size:16px;
+      color:#f3f4f6;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .dot{
+      width:10px;height:10px;border-radius:50%;
+      background: var(--accent);
+      box-shadow: 0 0 18px rgba(56,189,248,.55);
+    }
+    .hint{
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    .screen{
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: calc(var(--radius) - 4px);
+      padding:14px;
+      margin-bottom:12px;
+      min-height:96px;
+      display:flex;
+      flex-direction:column;
+      justify-content:flex-end;
+      gap:6px;
+    }
+    .expr{
+      font-size:14px;
+      color:var(--muted);
+      text-align:right;
+      word-break: break-word;
+      min-height:18px;
+    }
+    .result{
+      font-size:34px;
+      font-weight:750;
+      text-align:right;
+      line-height:1.15;
+      word-break: break-word;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+    }
+
+    button{
+      appearance:none;
+      border:none;
+      border-radius:16px;
+      padding:16px 12px;
+      font-size:18px;
+      font-weight:650;
+      color:var(--text);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.08);
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      cursor:pointer;
+      transition: transform .06s ease, filter .2s ease, border-color .2s ease;
+      user-select:none;
+      touch-action: manipulation;
+      position:relative;
+      overflow:hidden;
+    }
+    button:active{ transform: translateY(1px) scale(.99); filter: brightness(1.05); }
+    button.secondary{ color:#f9fafb; background: linear-gradient(180deg, rgba(56,189,248,.18), rgba(56,189,248,.06)); border-color: rgba(56,189,248,.35); }
+    button.danger{ color:#fff; background: linear-gradient(180deg, rgba(251,113,133,.24), rgba(251,113,133,.08)); border-color: rgba(251,113,133,.35); }
+    button.operator{ color:#f9fafb; background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); }
+    button.wide{ grid-column: span 2; }
+
+    /* small ripple */
+    .ripple{
+      position:absolute;
+      border-radius:999px;
+      transform: translate(-50%, -50%);
+      pointer-events:none;
+      width:10px;height:10px;
+      background: rgba(255,255,255,.35);
+      animation: ripple .55s ease-out forwards;
+      filter: blur(.2px);
+    }
+    @keyframes ripple{
+      from{ opacity:.85; transform: translate(-50%, -50%) scale(1); }
+      to{ opacity:0; transform: translate(-50%, -50%) scale(18); }
+    }
+
+    @media (max-width:360px){
+      .result{ font-size:30px; }
+      button{ padding:14px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <div class="title"><span class="dot"></span>Calculator</div>
+      <div class="hint">Works offline • Installable</div>
+    </div>
+
+    <div class="screen" aria-live="polite">
+      <div id="expr" class="expr"></div>
+      <div id="result" class="result">0</div>
+    </div>
+
+    <div class="grid" id="keys">
+      <button class="danger" data-action="clear">AC</button>
+      <button class="operator" data-action="back">⌫</button>
+      <button class="operator" data-value="%">%</button>
+      <button class="operator secondary" data-value="/">÷</button>
+
+      <button data-value="7">7</button>
+      <button data-value="8">8</button>
+      <button data-value="9">9</button>
+      <button class="operator secondary" data-value="*">×</button>
+
+      <button data-value="4">4</button>
+      <button data-value="5">5</button>
+      <button data-value="6">6</button>
+      <button class="operator secondary" data-value="-">−</button>
+
+      <button data-value="1">1</button>
+      <button data-value="2">2</button>
+      <button data-value="3">3</button>
+      <button class="operator secondary" data-value="+">+</button>
+
+      <button class="wide" data-value="0">0</button>
+      <button data-value=".">.</button>
+      <button class="secondary" data-action="equals">=</button>
+    </div>
+  </div>
+
+  <script>
+    // Register Service Worker (offline)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+    }
+
+    const exprEl = document.getElementById("expr");
+    const resultEl = document.getElementById("result");
+    const keys = document.getElementById("keys");
+
+    let expr = "";
+    let lastResult = "0";
+
+    function render(){
+      exprEl.textContent = expr;
+      resultEl.textContent = lastResult;
+    }
+
+    function safeEval(input){
+      // allow only digits, operators, dot, parentheses, percent
+      if (!/^[0-9+\-*/().%\s]*$/.test(input)) return null;
+
+      // percent: "50%" => "(50/100)"
+      const normalized = input.replace(/(\d+(\.\d+)?)%/g, "($1/100)");
+
+      try{
+        // eslint-disable-next-line no-new-func
+        const value = Function("return (" + normalized + ")")();
+        if (typeof value !== "number" || !isFinite(value)) return null;
+
+        // pretty formatting: avoid long floating tails
+        const rounded = Math.round(value * 1e12) / 1e12;
+        return String(rounded);
+      }catch{
+        return null;
+      }
+    }
+
+    function append(v){
+      // prevent double operators like "++" (but allow "-" after operator for negatives)
+      const ops = "+*/%";
+      const last = expr.slice(-1);
+
+      if (ops.includes(v)) {
+        if (!expr) return; // can't start with these
+        if ("+*/%".includes(last)) expr = expr.slice(0,-1) + v;
+        else expr += v;
+        return;
+      }
+
+      if (v === "-") {
+        if (!expr) { expr = "-"; return; }
+        if (last === "-") return;
+        if ("+*/%(".includes(last)) { expr += "-"; return; }
+        expr += "-";
+        return;
+      }
+
+      if (v === ".") {
+        // prevent multiple dots in the current number
+        const part = expr.split(/[\+\-\*\/\%\(\)]/).pop();
+        if (part.includes(".")) return;
+        if (!part) expr += "0";
+        expr += ".";
+        return;
+      }
+
+      expr += v;
+    }
+
+    function doEquals(){
+      if (!expr) return;
+      const val = safeEval(expr);
+      if (val === null) {
+        lastResult = "Error";
+      } else {
+        lastResult = val;
+        expr = val; // continue from result
+      }
+      render();
+    }
+
+    function clearAll(){
+      expr = "";
+      lastResult = "0";
+      render();
+    }
+
+    function backspace(){
+      expr = expr.slice(0, -1);
+      if (!expr) lastResult = "0";
+      render();
+    }
+
+    // Ripple effect
+    function addRipple(btn, x, y){
+      const r = document.createElement("span");
+      r.className = "ripple";
+      const rect = btn.getBoundingClientRect();
+      r.style.left = (x - rect.left) + "px";
+      r.style.top  = (y - rect.top) + "px";
+      btn.appendChild(r);
+      r.addEventListener("animationend", () => r.remove());
+    }
+
+    keys.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+
+      // ripple (tap)
+      const x = e.clientX || (btn.getBoundingClientRect().left + btn.offsetWidth/2);
+      const y = e.clientY || (btn.getBoundingClientRect().top + btn.offsetHeight/2);
+      addRipple(btn, x, y);
+
+      const action = btn.dataset.action;
+      const value = btn.dataset.value;
+
+      if (action === "clear") return clearAll();
+      if (action === "back") return backspace();
+      if (action === "equals") return doEquals();
+      if (value) append(value);
+
+      // live preview result
+      const val = safeEval(expr);
+      lastResult = (val === null) ? (expr ? "…" : "0") : val;
+      render();
+    });
+
+    // Keyboard support (optional on mobile, useful on PC)
+    window.addEventListener("keydown", (e) => {
+      const k = e.key;
+      if ((k >= "0" && k <= "9") || "+-*/().%".includes(k)) {
+        append(k);
+      } else if (k === "Enter" || k === "=") {
+        doEquals();
+        return;
+      } else if (k === "Backspace") {
+        backspace();
+      } else if (k === "Escape") {
+        clearAll();
+      } else {
+        return;
+      }
+      const val = safeEval(expr);
+      lastResult = (val === null) ? (expr ? "…" : "0") : val;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
